@@ -412,7 +412,12 @@
     });
   }
 
-  /* ---------------- 페이지 원문 모달 ---------------- */
+  /* ---------------- 원문 모달 ---------------- */
+  function openModal() {
+    $("#modal").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
   function openPage(p, src) {
     const items = CH.filter((c) => c.p === p && c.src === src).sort((a, b) => a.i - b.i);
     const sec = items.length ? SEC[items[0].s] : null;
@@ -425,64 +430,61 @@
       })
       .join("");
     $("#modalBody").innerHTML = body || "<p>이 쪽은 색인된 본문이 없습니다.</p>";
-    $("#modal").hidden = false;
-    document.body.style.overflow = "hidden";
+    openModal();
   }
+
+  /* 목차에서 고른 조항의 원문을 모달로 바로 보여 준다 */
+  function openSection(id) {
+    const s = SEC[id];
+    if (!s) return;
+    const items = CH.filter((c) => c.s === id).sort((a, b) => a.p - b.p || a.i - b.i);
+    const label = srcOf({ src: s.src }).label;
+    $("#modalTitle").textContent = `${s.no} ${s.title}`;
+    let html = `<div class="sec-meta">
+        <span class="src src-${s.src}">${esc(label)}</span>
+        <span class="sec-sub-info">${s.sub ? esc(s.sub) + " · " : ""}${s.n}개 항목</span>
+      </div>`;
+    let lastKey = null;
+    items.forEach((c) => {
+      const key = c.h1 || "";
+      if (key && key !== lastKey && key.length > 3) {
+        html += `<h4 class="sec-sub">${esc(key)}</h4>`;
+        lastKey = key;
+      }
+      html += `<div class="sec-item">
+          <p class="page-doc">${esc(formatBody(c.t))}</p>
+          <div class="sec-item-foot">
+            <button class="act" type="button" data-page="${c.p}" data-src="${c.src}">${esc(pageLabel(c))} 원문</button>
+            <button class="act" type="button" data-copy="${c.i}">내용 복사</button>
+          </div>
+        </div>`;
+    });
+    html += `<div class="sec-ask"><button class="act solid" type="button" id="secAskBtn">이 조항에 대해 AI에게 묻기</button></div>`;
+    $("#modalBody").innerHTML = items.length ? html : "<p>이 조항은 색인된 본문이 없습니다.</p>";
+    $("#modalBody").querySelectorAll("[data-page]").forEach((b) =>
+      b.addEventListener("click", () => openPage(+b.dataset.page, b.dataset.src))
+    );
+    $("#modalBody").querySelectorAll("[data-copy]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const c = CH[+b.dataset.copy];
+        copyText(`${c.t}\n\n— 「${srcOf(c).full || srcTag(c)}」 p.${c.p} (${pathOf(c)})`);
+      })
+    );
+    const askBtn = $("#secAskBtn");
+    if (askBtn)
+      askBtn.addEventListener("click", () => {
+        closeModal();
+        ask(`${s.no} ${s.title} 기재 기준 알려줘`);
+      });
+    openModal();
+  }
+
   function closeModal() {
     $("#modal").hidden = true;
     document.body.style.overflow = "";
   }
 
-  /* ---------------- 원문 찾기(탐색) ---------------- */
-  const CHIPS = [
-    { label: "출결상황", q: "출결상황 결석 지각 조퇴" },
-    { label: "창의적 체험활동", q: "창의적 체험활동 영역별 특기사항" },
-    { label: "교과학습발달상황(세특)", q: "세부능력 및 특기사항 기재" },
-    { label: "행동특성 및 종합의견", q: "행동특성 및 종합의견 입력" },
-    { label: "봉사활동", q: "봉사활동 실적 인정 시간" },
-    { label: "수상경력·자격증", q: "수상경력 교내상 자격증" },
-    { label: "기재 금지사항", q: "기재할 수 없는 사항 금지" },
-    { label: "정정대장", q: "정정대장 기재 및 관리" },
-    { label: "글자수", q: "영역별 최대 글자수" },
-  ];
-  const SUGGEST = ["봉사활동 인정 시간", "병결 증빙서류", "세특 기재 금지", "전입생 출결", "교외체험학습 처리", "개근 특기사항"];
-
-  const resultsEl = $("#results");
-  let currentQuery = "";
-
-  function renderSearch(q) {
-    currentQuery = q;
-    document.body.classList.add("has-results");
-    const res = search(q, { limit: 8 });
-    const terms = termsOf(q);
-    const head = `
-      <div class="results-head">
-        <h2>“<span class="q">${esc(q)}</span>” 검색 결과</h2>
-        <span class="results-count">${res.length ? `관련 근거 ${res.length}건 · 위에서부터 관련도 순` : "일치하는 근거를 찾지 못했습니다"}</span>
-      </div>`;
-
-    if (!res.length) {
-      resultsEl.innerHTML =
-        head +
-        `<div class="empty">
-          <span class="emoji">🔎</span>
-          <h3>근거를 찾지 못했어요</h3>
-          <p>자료에 쓰인 표현으로 바꿔 보세요. 예를 들어 “세특” 대신 “세부능력 및 특기사항”, “병결” 대신 “질병으로 인한 결석”처럼 입력하면 더 잘 찾습니다.</p>
-          <div class="chips">${SUGGEST.map((s) => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>
-        </div>`;
-      bindBrowseDynamic();
-      return;
-    }
-    const shown = res.slice(0, 6);
-    resultsEl.innerHTML = head + shown.map((r, i) => cardHTML(r, { terms, primary: i === 0, open: false })).join("");
-    bindBrowseDynamic(terms);
-  }
-
-  function bindBrowseDynamic(terms) {
-    bindCards(resultsEl, terms);
-    resultsEl.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => runSearch(b.dataset.q)));
-  }
-
+  /* ---------------- 목차 ---------------- */
   const tocList = $("#tocList");
   function renderTOC() {
     const groups = [
@@ -505,60 +507,22 @@
     tocList.innerHTML = html;
     tocList.querySelectorAll("[data-sec]").forEach((b) =>
       b.addEventListener("click", () => {
-        renderSection(b.dataset.sec);
+        openSection(b.dataset.sec);
         closeTOC();
-        $("#resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });
       })
     );
   }
 
-  function renderSection(id) {
-    document.body.classList.add("has-results");
-    const s = SEC[id];
-    if (!s) return;
-    const items = CH.filter((c) => c.s === id);
-    let html = `<div class="section-head">
-        <div class="kicker">${esc(s.no)} · ${esc(srcOf({ src: s.src }).label)}</div>
-        <h2>${esc(s.title)}</h2>
-        <p>${s.sub ? esc(s.sub) + " · " : ""}${s.n}개 항목</p>
-      </div>`;
-    let lastKey = null;
-    items
-      .slice()
-      .sort((a, b) => a.p - b.p || a.i - b.i)
-      .forEach((c) => {
-        const key = c.h1 || "";
-        if (key && key !== lastKey && key.length > 3) {
-          html += `<div class="subhead">${esc(key)}</div>`;
-          lastKey = key;
-        }
-        html += cardHTML({ c }, { open: false, terms: [] });
-      });
-    resultsEl.innerHTML = html;
-    document.querySelectorAll(".toc-item").forEach((b) => b.classList.toggle("is-on", b.dataset.sec === id));
-    bindBrowseDynamic();
-  }
-
-  function renderChips() {
-    $("#chips").innerHTML = CHIPS.map(
-      (c) => `<button class="chip" type="button" data-q="${esc(c.q)}" data-label="${esc(c.label)}">${esc(c.label)}</button>`
-    ).join("");
-    $("#chips").querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => runSearch(b.dataset.q, b.dataset.label)));
-  }
-
-  function runSearch(q, label) {
-    const query = (q || "").trim();
-    if (!query) return;
-    $("#q").value = label || query;
-    document.querySelectorAll("#chips .chip").forEach((c) => c.classList.toggle("is-on", c.dataset.q === query));
-    renderSearch(query);
-    history.replaceState(null, "", "#q=" + encodeURIComponent(query));
-    const y = $("#resultPanel").getBoundingClientRect().top + window.scrollY - 70;
-    if (window.scrollY > y - 10) window.scrollTo({ top: y, behavior: "smooth" });
+  function openTOC() {
+    $("#tocPanel").classList.add("is-open");
+    $("#tocBackdrop").hidden = false;
+    document.body.classList.add("toc-open");
   }
 
   function closeTOC() {
     $("#tocPanel").classList.remove("is-open");
+    $("#tocBackdrop").hidden = true;
+    document.body.classList.remove("toc-open");
   }
 
   /* ================= AI 상담(챗봇) ================= */
@@ -967,78 +931,17 @@
     }
   }
 
-  /* ---------------- 화면 전환 ---------------- */
-  function setView(view, opts) {
-    const isChat = view !== "browse";
-    $("#viewChat").hidden = !isChat;
-    $("#viewBrowse").hidden = isChat;
-    document.body.classList.toggle("is-browse", !isChat);
-    if (isChat) closeTOC();
-    document.querySelectorAll(".tab").forEach((t) => {
-      const on = t.dataset.view === (isChat ? "chat" : "browse");
-      t.classList.toggle("is-on", on);
-      t.setAttribute("aria-selected", String(on));
-    });
-    if (!isChat) {
-      if (!resultsEl.dataset.ready) {
-        renderWelcomeBrowse();
-        resultsEl.dataset.ready = "1";
-      }
-      if (opts && opts.q) runSearch(opts.q);
-    }
-    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
-  }
-
-  function renderWelcomeBrowse() {
-    document.body.classList.remove("has-results");
-    resultsEl.innerHTML = `
-      <div class="card" style="padding:22px">
-        <h2 style="margin:0 0 6px;font-size:17px;letter-spacing:-.3px">원문에서 직접 찾아보기</h2>
-        <p style="margin:0 0 14px;color:var(--text-soft);font-size:14.4px">
-          기재요령에 나오는 말을 그대로 넣을수록 정확합니다. 질문 형태로 넣어도 되고, 두세 개 낱말만 넣어도 됩니다.
-          길라잡이 Q&amp;A와 질의회신 사례도 함께 검색됩니다.
-        </p>
-        <div class="chips" style="justify-content:flex-start;margin:0">
-          ${SUGGEST.map((s) => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("")}
-        </div>
-      </div>
-      <div class="card" style="background:var(--surface-2)">
-        <div class="card-head">
-          <span class="src src-rule2026">2026 기재요령</span>
-          <span class="kind">안내</span>
-          <span class="path">검색 팁</span>
-          <span class="page-badge">${D.meta.contentPages}쪽</span>
-        </div>
-        <p class="card-body" style="margin:0">· 결과 카드의 <b>p.숫자</b>를 누르면 그 쪽 원문을 통째로 볼 수 있습니다.
-· <b>내용 복사</b>로 조항 전문을 그대로 가져다 쓸 수 있습니다.
-· 길라잡이·사례집 카드는 <b>2026 길라잡이 p.96</b>처럼 출처를 함께 표시합니다.
-· 왼쪽(모바일은 아래 ☰ 목차) 목차에서 항목별로 훑어볼 수도 있습니다.</p>
-      </div>`;
-    bindBrowseDynamic();
-  }
-
   /* ---------------- 초기화 ---------------- */
   function init() {
     const m = D.meta;
-    const counts = {};
-    CH.forEach((c) => (counts[c.src] = (counts[c.src] || 0) + 1));
     $("#metaText").textContent = `${m.chunks}개 근거 색인`;
-    $("#heroStats").innerHTML =
-      `2026 기재요령 <b>${counts.rule2026 || 0}개 조항</b> + 길라잡이 Q&amp;A <b>${counts.guide2026 || 0}</b> · ` +
-      `현장점검 <b>${counts.check2026 || 0}</b> · 질의회신 사례 <b>${(counts.qa2023 || 0) + (counts.minwon2025 || 0)}</b> = <b>${m.chunks}개 근거</b> · 데이터 기준 ${esc(m.built)}`;
     $("#footMeta").textContent = `색인 ${m.chunks}건 · 월곡중학교 선생님들을 위해 제작`;
     $("#srcPill").textContent = "기재요령 + Q&A " + m.chunks;
 
-    renderChips();
     renderTOC();
     renderAskChips();
     renderWelcomeChat();
     checkConn();
-
-    // 탭
-    document.querySelectorAll(".tab").forEach((t) =>
-      t.addEventListener("click", () => setView(t.dataset.view))
-    );
 
     // 채팅
     $("#chatForm").addEventListener("submit", (e) => {
@@ -1058,12 +961,6 @@
       if (b) ask(b.dataset.ask);
     });
 
-    // 검색
-    $("#searchForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      runSearch($("#q").value);
-    });
-
     // 테마
     const saved = localStorage.getItem("sg-theme");
     if (saved) document.documentElement.dataset.theme = saved;
@@ -1076,21 +973,17 @@
     });
 
     // 목차 드로어
-    $("#tocFab").addEventListener("click", () => $("#tocPanel").classList.add("is-open"));
+    $("#tocOpenBtn").addEventListener("click", openTOC);
     $("#tocClose").addEventListener("click", closeTOC);
+    $("#tocBackdrop").addEventListener("click", closeTOC);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeModal();
         closeTOC();
       }
-      if (e.key === "/" && document.activeElement !== chatInput && document.activeElement !== $("#q")) {
-        if ($("#viewChat").hidden) {
-          e.preventDefault();
-          $("#q").focus();
-        } else {
-          e.preventDefault();
-          chatInput.focus();
-        }
+      if (e.key === "/" && document.activeElement !== chatInput) {
+        e.preventDefault();
+        chatInput.focus();
       }
     });
 
@@ -1099,13 +992,11 @@
       if (e.target.id === "modal") closeModal();
     });
 
-    // 시작 화면: #q=... 이면 원문 찾기로
+    // 이전에 공유된 #q=... 주소로 들어오면 그 질문을 바로 물어본다
     const mq = new URLSearchParams(location.hash.replace(/^#/, ""));
     if (mq.get("q")) {
-      setView("browse", { q: mq.get("q") });
-      $("#q").value = mq.get("q");
-    } else {
-      setView("chat");
+      history.replaceState(null, "", location.pathname + location.search);
+      ask(mq.get("q"));
     }
   }
 

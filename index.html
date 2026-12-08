@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif'%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
-<link rel="stylesheet" href="styles.css?v=20261208f" />
+<link rel="stylesheet" href="styles.css?v=20261208g" />
 </head>
 <body>
 <header class="topbar">
@@ -22,78 +22,56 @@
       </span>
     </a>
 
-    <nav class="tabs" id="tabs" role="tablist" aria-label="화면 전환">
-      <button class="tab is-on" role="tab" id="tabChat" data-view="chat" aria-selected="true">AI 상담</button>
-      <button class="tab" role="tab" id="tabBrowse" data-view="browse" aria-selected="false">원문 찾기</button>
-    </nav>
-
     <div class="topbar-meta">
       <span class="pill" id="srcPill">2026 기재요령 + Q&amp;A</span>
       <span class="meta-text" id="metaText">색인 불러오는 중</span>
+      <button class="icon-btn toc-open" id="tocOpenBtn" title="목차 열기" aria-label="목차 열기">☰</button>
       <button class="icon-btn" id="themeBtn" title="화면 테마 바꾸기" aria-label="화면 테마 바꾸기">◐</button>
     </div>
   </div>
 </header>
 
 <main>
-  <!-- ================= AI 상담 ================= -->
-  <section class="view view-chat" id="viewChat">
-    <div class="chat-wrap">
-      <div class="chat-head" id="chatHead">
-        <h1>생기부, 그대로 물어보세요</h1>
-        <p>2026 기재요령 300개 조항에 <b>길라잡이·현장점검 도움자료·질의회신 사례</b>를 더해 찾고,
-          <b>근거 쪽수</b>와 <b>원문 카드</b>를 함께 보여 드립니다. 답은 2026 기재요령을 우선합니다.</p>
-        <div class="chips ask-chips" id="askChips" aria-label="자주 묻는 질문"></div>
+  <div class="app-shell">
+    <!-- ================= 목차 (왼쪽 사이드바 / 모바일은 드로어) ================= -->
+    <aside class="toc-panel" id="tocPanel" aria-label="기재요령 목차">
+      <div class="toc-head">
+        <h2>목차로 찾기</h2>
+        <button class="icon-btn toc-close" id="tocClose" aria-label="목차 닫기">✕</button>
       </div>
+      <div class="toc-scroll" id="tocList"></div>
+      <div class="toc-foot" id="tocFoot">기재요령 24개 항목·참고자료 + 길라잡이·사례집</div>
+    </aside>
 
-      <div class="chat-log" id="chatLog" aria-live="polite"></div>
-
-      <form class="composer" id="chatForm" autocomplete="off">
-        <div class="composer-box">
-          <textarea id="chatInput" rows="1" enterkeyhint="send"
-            placeholder="예: 1학년 2학기에 자율동아리 봉사활동 실적 인정돼?" aria-label="질문 입력"></textarea>
-          <button class="send-btn" id="sendBtn" type="submit" aria-label="보내기">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
-          </button>
+    <!-- ================= AI 상담 ================= -->
+    <section class="view view-chat" id="viewChat">
+      <div class="chat-wrap">
+        <div class="chat-head" id="chatHead">
+          <h1>생기부, 그대로 물어보세요</h1>
+          <p>2026 기재요령 300개 조항에 <b>길라잡이·현장점검 도움자료·질의회신 사례</b>를 더해 찾고,
+            <b>근거 쪽수</b>와 <b>원문 카드</b>를 함께 보여 드립니다. 답은 2026 기재요령을 우선합니다.</p>
+          <div class="chips ask-chips" id="askChips" aria-label="자주 묻는 질문"></div>
         </div>
-        <div class="composer-foot">
-          <span class="conn" id="connState">확인 중…</span>
-          <span class="composer-tip">Enter 전송 · Shift+Enter 줄바꿈</span>
-          <button type="button" class="ghost-btn" id="newChatBtn">새 대화</button>
-        </div>
-      </form>
-    </div>
-  </section>
 
-  <!-- ================= 원문 찾기 ================= -->
-  <section class="view view-browse" id="viewBrowse" hidden>
-    <div class="hero">
-      <div class="hero-inner">
-        <form class="searchbar" id="searchForm" role="search" autocomplete="off">
-          <span class="search-icon" aria-hidden="true">🔍</span>
-          <input id="q" type="search" enterkeyhint="search" placeholder="예: 봉사활동 인정 시간, 병결 증빙서류, 세특 기재 금지" aria-label="기재요령 검색" />
-          <button type="submit" class="search-btn">검색</button>
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+
+        <form class="composer" id="chatForm" autocomplete="off">
+          <div class="composer-box">
+            <textarea id="chatInput" rows="1" enterkeyhint="send"
+              placeholder="예: 1학년 2학기에 자율동아리 봉사활동 실적 인정돼?" aria-label="질문 입력"></textarea>
+            <button class="send-btn" id="sendBtn" type="submit" aria-label="보내기">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="composer-foot">
+            <span class="conn" id="connState">확인 중…</span>
+            <span class="composer-tip">Enter 전송 · Shift+Enter 줄바꿈</span>
+            <button type="button" class="ghost-btn" id="newChatBtn">새 대화</button>
+          </div>
         </form>
-        <div class="chips" id="chips" aria-label="자주 찾는 항목"></div>
-        <div class="hero-stats" id="heroStats"></div>
       </div>
-    </div>
-
-    <div class="layout">
-      <section class="panel results-panel" id="resultPanel" aria-live="polite">
-        <div id="results"></div>
-      </section>
-
-      <aside class="panel toc-panel" id="tocPanel">
-        <div class="toc-head">
-          <h2>목차로 찾기</h2>
-          <button class="icon-btn toc-close" id="tocClose" aria-label="목차 닫기">✕</button>
-        </div>
-        <div class="toc-scroll" id="tocList"></div>
-        <div class="toc-foot" id="tocFoot">기재요령 24개 항목·참고자료 + 길라잡이·사례집</div>
-      </aside>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>
 
 <footer class="site-foot">
@@ -104,7 +82,7 @@
   </div>
 </footer>
 
-<button class="toc-fab" id="tocFab" aria-label="목차 열기">☰ 목차</button>
+<div class="toc-backdrop" id="tocBackdrop" hidden></div>
 
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -118,8 +96,8 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=20261208f"></script>
-<script src="data.js?v=20261208f"></script>
-<script src="app.js?v=20261208f"></script>
+<script src="config.js?v=20261208g"></script>
+<script src="data.js?v=20261208g"></script>
+<script src="app.js?v=20261208g"></script>
 </body>
 </html>
