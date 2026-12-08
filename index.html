@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>2026 생기부 기재요령 검색 도우미 · 월곡중학교</title>
-<meta name="description" content="2026학년도 중학교 학교생활기록부 기재요령(교육부) 167쪽 전체를 조항 단위로 색인한 검색 도우미. 출결, 창의적 체험활동, 세특, 행동특성 및 종합의견, 봉사활동, 정정대장을 출처 쪽수와 함께 바로 찾습니다." />
+<title>2026 생기부 AI 도우미 · 월곡중학교</title>
+<meta name="description" content="2026학년도 중학교 학교생활기록부 기재요령 300개 조항과 길라잡이·현장점검 도움자료·질의회신 사례집을 근거로 답하는 생기부 AI 상담 도우미. 답변마다 근거 쪽수와 원문 카드를 함께 보여 줍니다." />
 <meta name="theme-color" content="#2563eb" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif'%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
-<link rel="stylesheet" href="styles.css?v=20261208d" />
+<link rel="stylesheet" href="styles.css?v=20261208e" />
 </head>
 <body>
 <header class="topbar">
@@ -17,55 +17,89 @@
     <a class="brand" href="./" aria-label="처음으로">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5V5.5"/><path d="M9 8h6"/></svg></span>
       <span class="brand-text">
-        <strong>생기부 기재요령 도우미</strong>
+        <strong>생기부 AI 도우미</strong>
         <small>월곡중학교</small>
       </span>
     </a>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="화면 전환">
+      <button class="tab is-on" role="tab" id="tabChat" data-view="chat" aria-selected="true">AI 상담</button>
+      <button class="tab" role="tab" id="tabBrowse" data-view="browse" aria-selected="false">원문 찾기</button>
+    </nav>
+
     <div class="topbar-meta">
-      <span class="pill">2026학년도 중학교</span>
-      <span class="meta-text" id="metaText">167쪽 전체 색인</span>
+      <span class="pill" id="srcPill">2026 기재요령 + Q&amp;A</span>
+      <span class="meta-text" id="metaText">색인 불러오는 중</span>
       <button class="icon-btn" id="themeBtn" title="화면 테마 바꾸기" aria-label="화면 테마 바꾸기">◐</button>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="hero" id="hero">
-    <div class="hero-inner">
-      <div class="badge">2026학년도 중학교 학교생활기록부 기재요령 · 월곡중학교</div>
-      <h1>궁금한 것을 그대로 물어보세요</h1>
-      <p class="hero-sub">“봉사활동 몇 시간까지 인정돼?”, “병결 증빙서류”, “세특에 쓰면 안 되는 것”처럼 편하게 입력하면
-        2026 기재요령 167쪽에서 가장 관련 있는 <b>조항·유의사항·예시</b>를 <b>쪽수와 함께</b> 바로 보여드립니다.</p>
-      <form class="searchbar" id="searchForm" role="search" autocomplete="off">
-        <span class="search-icon" aria-hidden="true">🔍</span>
-        <input id="q" type="search" enterkeyhint="search" placeholder="예: 봉사활동 인정 시간, 병결 증빙서류, 세특 기재 금지, 전입생 출결" aria-label="기재요령 검색" />
-        <button type="submit" class="search-btn">검색</button>
+  <!-- ================= AI 상담 ================= -->
+  <section class="view view-chat" id="viewChat">
+    <div class="chat-wrap">
+      <div class="chat-head" id="chatHead">
+        <h1>생기부, 그대로 물어보세요</h1>
+        <p>2026 기재요령 300개 조항에 <b>길라잡이·현장점검 도움자료·질의회신 사례</b>를 더해 찾고,
+          <b>근거 쪽수</b>와 <b>원문 카드</b>를 함께 보여 드립니다. 답은 2026 기재요령을 우선합니다.</p>
+        <div class="chips ask-chips" id="askChips" aria-label="자주 묻는 질문"></div>
+      </div>
+
+      <div class="chat-log" id="chatLog" aria-live="polite"></div>
+
+      <form class="composer" id="chatForm" autocomplete="off">
+        <div class="composer-box">
+          <textarea id="chatInput" rows="1" enterkeyhint="send"
+            placeholder="예: 1학년 2학기에 자율동아리 봉사활동 실적 인정돼?" aria-label="질문 입력"></textarea>
+          <button class="send-btn" id="sendBtn" type="submit" aria-label="보내기">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="composer-foot">
+          <span class="conn" id="connState">확인 중…</span>
+          <span class="composer-tip">Enter 전송 · Shift+Enter 줄바꿈</span>
+          <button type="button" class="ghost-btn" id="newChatBtn">새 대화</button>
+        </div>
       </form>
-      <div class="chips" id="chips" aria-label="자주 찾는 항목"></div>
-      <div class="hero-stats" id="heroStats"></div>
     </div>
   </section>
 
-  <div class="layout">
-    <section class="panel results-panel" id="resultPanel" aria-live="polite">
-      <div id="results"></div>
-    </section>
-
-    <aside class="panel toc-panel" id="tocPanel">
-      <div class="toc-head">
-        <h2>목차로 찾기</h2>
-        <button class="icon-btn toc-close" id="tocClose" aria-label="목차 닫기">✕</button>
+  <!-- ================= 원문 찾기 ================= -->
+  <section class="view view-browse" id="viewBrowse" hidden>
+    <div class="hero">
+      <div class="hero-inner">
+        <form class="searchbar" id="searchForm" role="search" autocomplete="off">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="q" type="search" enterkeyhint="search" placeholder="예: 봉사활동 인정 시간, 병결 증빙서류, 세특 기재 금지" aria-label="기재요령 검색" />
+          <button type="submit" class="search-btn">검색</button>
+        </form>
+        <div class="chips" id="chips" aria-label="자주 찾는 항목"></div>
+        <div class="hero-stats" id="heroStats"></div>
       </div>
-      <div class="toc-scroll" id="tocList"></div>
-      <div class="toc-foot">「학교생활기록 작성 및 관리지침」 해설·기재요령 24개 항목과 참고자료 7종</div>
-    </aside>
-  </div>
+    </div>
+
+    <div class="layout">
+      <section class="panel results-panel" id="resultPanel" aria-live="polite">
+        <div id="results"></div>
+      </section>
+
+      <aside class="panel toc-panel" id="tocPanel">
+        <div class="toc-head">
+          <h2>목차로 찾기</h2>
+          <button class="icon-btn toc-close" id="tocClose" aria-label="목차 닫기">✕</button>
+        </div>
+        <div class="toc-scroll" id="tocList"></div>
+        <div class="toc-foot" id="tocFoot">기재요령 24개 항목·참고자료 + 길라잡이·사례집</div>
+      </aside>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
   <div class="foot-inner">
-    <p><b>출처</b> 교육부·한국교육학술정보원, 「2026 학교생활기록부 기재요령(중)」 (2026.2.) · 2026학년도 입력자료부터 적용</p>
-    <p>이 도우미는 원문 PDF 167쪽을 조항 단위로 색인해 검색만 돕습니다. 최종 판단은 원문과 교육(지원)청 지침을 확인하세요.</p>
+    <p><b>출처</b> 교육부·한국교육학술정보원 「2026 학교생활기록부 기재요령(중)」·「2026학년도 기재 길라잡이(중)」(현장점검 도움자료·Q&amp;A 포함) · 경기도교육청 「2023 질의회신 사례집」 · 교육부 「2025 민원 질의·회신 사례집」</p>
+    <p>이 도우미는 원문을 조항별로 색인해 근거를 찾아 주고, AI 답변에는 근거 쪽수를 붙입니다. 최종 판단은 원문과 교육(지원)청 지침을 확인하세요.</p>
     <p class="foot-meta" id="footMeta"></p>
   </div>
 </footer>
@@ -84,7 +118,8 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="data.js?v=20261208d"></script>
-<script src="app.js?v=20261208d"></script>
+<script src="config.js?v=20261208e"></script>
+<script src="data.js?v=20261208e"></script>
+<script src="app.js?v=20261208e"></script>
 </body>
 </html>
