@@ -99,13 +99,16 @@
   /* ---------------- 색인 ---------------- */
   const IDF = new Map();
   const IDX = CH.map((c) => {
-    const secTitle = (SEC[c.s] && SEC[c.s].title) || "";
+    const sec = SEC[c.s] || {};
     const headText = [c.h1, c.h2, c.ti].join(" ");
     const comp = compOf(c.t);
     const bg = new Set(bigrams(comp));
-    const tcomp = compOf(secTitle + " " + headText);
+    const tcomp = compOf((sec.title || "") + " " + headText);
     const tbg = new Set(bigrams(tcomp));
-    return { comp, bg, tcomp, tbg, len: comp.length };
+    const sc = compOf((sec.title || "") + " " + (sec.sub || ""));
+    let digits = 0;
+    for (const ch of c.t) if (ch >= "0" && ch <= "9") digits++;
+    return { comp, bg, tcomp, tbg, sc, len: comp.length, dr: digits / Math.max(1, c.t.length) };
   });
   {
     const df = new Map();
@@ -139,7 +142,7 @@
     };
     seeded.forEach((t) => {
       if (!STOP.has(t)) add(t, 1);
-      (SYN[t] || []).forEach((s) => s.split(" ").forEach((x) => add(x, 0.55)));
+      (SYN[t] || []).forEach((s) => s.split(" ").forEach((x) => add(x, 0.75)));
     });
     // 한 단어 안의 조사 꼬리 제거본도 시도 (봉사활동은 → 봉사활동)
     seeded.forEach((t) => {
@@ -162,32 +165,64 @@
     return hit / unit.bgs.length;
   }
 
+  function countOcc(hay, needle) {
+    if (!needle) return 0;
+    let n = 0, i = 0;
+    while ((i = hay.indexOf(needle, i)) !== -1 && n < 6) {
+      n++;
+      i += needle.length;
+    }
+    return n;
+  }
+
   function search(q) {
     const units = queryUnits(q);
     if (!units.length) return [];
     const qc = compOf(q);
     const res = [];
+    let best = 0;
     for (let i = 0; i < CH.length; i++) {
       const x = IDX[i];
-      let num = 0, den = 0;
+      let num = 0, den = 0, matched = 0;
       for (const u of units) {
         const m = matchFrac(u, x);
         den += u.w * u.idf;
         if (m > 0) {
-          num += u.w * u.idf * m;
+          matched += u.w * u.idf;
+          const occ = countOcc(x.comp, u.t);
+          num += u.w * u.idf * m * (1 + 0.12 * Math.min(occ, 3));
           if (m >= 0.6) {
             const h = headingHit(u, x);
-            if (h > 0) num += 0.28 * u.w * u.idf * h;
+            if (h > 0) num += 0.3 * u.w * u.idf * h;
+            if (x.sc.includes(u.t)) num += 0.12 * u.w * u.idf;
           }
         }
       }
       if (den <= 0) continue;
-      let score = num / den;
-      if (qc.length >= 4 && x.comp.includes(qc)) score += 0.22 + Math.min(0.25, qc.length * 0.012);
-      if (score > 0.06) res.push({ i, score });
+      const cov = matched / den;
+      let score = (num / den) * (0.7 + 0.3 * cov * cov);
+      if (qc.length >= 4 && x.comp.includes(qc)) score += 0.28 + Math.min(0.25, qc.length * 0.012);
+      if (x.len > 1300) score *= 1 - Math.min(0.15, (x.len - 1300) / 8000);
+      if (CH[i].k === "table" || CH[i].k === "box") score *= 0.88;
+      if (x.dr > 0.04 && CH[i].s !== "IV-07") score *= 1 - 0.35 * Math.min(1, (x.dr - 0.04) / 0.1);
+      if (CH[i].s === "I") score *= 0.9;
+      if (score > best) best = score;
+      res.push({ i, score });
     }
+    if (best < 0.30) return [];
     res.sort((a, b) => b.score - a.score);
-    return res.slice(0, 30).map((r) => ({ c: CH[r.i], score: r.score }));
+    const cut = Math.max(0.1, best * 0.34);
+    const out = [];
+    const seen = new Set();
+    for (const r of res) {
+      if (r.score < cut) break;
+      const key = IDX[r.i].comp.slice(0, 46);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ c: CH[r.i], score: r.score });
+      if (out.length >= 8) break;
+    }
+    return out;
   }
 
   /* ---------------- 렌더 유틸 ---------------- */
@@ -198,6 +233,7 @@
   const KIND = { law: "조문", head: "항목", box: "서식", note: "유의", ex: "예시", table: "표", body: "해설" };
   const GRP = { law: "law", head: "head", box: "head", note: "note", ex: "note", table: "head", body: "body" };
 
+  let markBudget = 18;
   function highlight(text, terms) {
     const safe = esc(text);
     const list = [...new Set(terms.filter((t) => t && t.length >= 2))]
@@ -205,7 +241,11 @@
       .map(rxEsc);
     if (!list.length) return safe;
     try {
-      return safe.replace(new RegExp("(" + list.join("|") + ")", "gi"), "<mark>$1</mark>");
+      return safe.replace(new RegExp("(" + list.join("|") + ")", "gi"), (m) => {
+        if (markBudget <= 0) return m;
+        markBudget--;
+        return "<mark>" + m + "</mark>";
+      });
     } catch (e) {
       return safe;
     }
@@ -225,6 +265,9 @@
     let t = text.replace(/\n+/g, "\n");
     t = t.replace(/([^\n])\s*(※|▪|∙|▸|◆|➊|➋|➌|➍|➎|➏|➐|➑|➒|▣|<예시>|<참고>|<관련|\[별표)/g, "$1\n$2");
     t = t.replace(/([^\n])\s(\d{1,2}\))\s/g, "$1\n$2 ");
+    // 줄만 차지한 표식은 다음 줄과 붙인다
+    t = t.replace(/\n([※▪∙▸◆➊➋➌➍➎➏➐➑➒])\s*\n/g, "\n$1 ");
+    t = t.replace(/^([※▪∙▸◆])\s*\n/, "$1 ");
     return t.trim();
   }
 
@@ -263,6 +306,7 @@
   let currentQuery = "";
 
   function cardHTML(item, opts) {
+    markBudget = 18;
     const c = item.c || item;
     const terms = opts.terms || [];
     const open = !!opts.open;
@@ -288,6 +332,7 @@
 
   function renderSearch(q) {
     currentQuery = q;
+    document.body.classList.add("has-results");
     const res = search(q);
     const terms = termsOf(q);
     const head = `
@@ -354,6 +399,7 @@
   }
 
   function renderSection(id) {
+    document.body.classList.add("has-results");
     const s = SEC[id];
     if (!s) return;
     const items = CH.filter((c) => c.s === id);
@@ -557,6 +603,7 @@
   }
 
   function renderWelcome() {
+    document.body.classList.remove("has-results");
     resultsEl.innerHTML = `
       <div class="card" style="padding:22px">
         <h2 style="margin:0 0 6px;font-size:17px;letter-spacing:-.3px">이렇게 찾아보세요</h2>

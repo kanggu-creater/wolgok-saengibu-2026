@@ -103,7 +103,7 @@ button { font-family: inherit; cursor: pointer; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-mark {
   width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
-  background: linear-gradient(150deg, var(--brand), #7c3aed); color: #fff; font-size: 19px;
+  background: linear-gradient(150deg, var(--brand), #7c3aed); color: #fff; flex: none;
   box-shadow: 0 4px 12px rgba(37, 99, 235, .25); flex: none;
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
@@ -323,6 +323,7 @@ html[data-theme="dark"] .toast { background: #e8eef7; color: #16202e; }
   .meta-text { display: none; }
   .card { padding: 16px; border-radius: 14px; }
   .site-foot { padding-bottom: 74px; }
+  .results-panel { padding-bottom: 64px; }
 }
 
 @media (max-width: 560px) {
@@ -341,3 +342,11 @@ html[data-theme="dark"] .toast { background: #e8eef7; color: #16202e; }
   .topbar, .toc-panel, .toc-fab, .card-actions, .hero .chips, .searchbar { display: none; }
   .layout { display: block; }
 }
+
+/* 결과가 있을 때 히어로 접기 */
+body.has-results .hero { padding: 20px 20px 12px; }
+body.has-results .hero h1,
+body.has-results .hero-sub,
+body.has-results .hero-stats,
+body.has-results .hero .badge { display: none; }
+body.has-results .hero .chips { margin-top: 12px; }
