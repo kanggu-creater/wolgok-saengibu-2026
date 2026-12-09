@@ -1394,9 +1394,15 @@
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  const coreOf = (s) => String(s || "").replace(/[^0-9a-zA-Z가-힣]/g, "").slice(0, 14);
+
   function mergeAiFindings(list) {
     const out = state.ai.slice();
     const seen = new Set(out.map((f) => (f.type || "") + "|" + (f.title || "") + "|" + (f.snippet || "").slice(0, 40)));
+    // 로컬 규칙이 이미 잡은 내용은 AI가 다시 지적해도 한 번만 보여 준다
+    const localCores = state.local
+      .map((f) => ({ type: f.type, core: coreOf(f.hit || f.snippet), snip: coreOf(f.snippet) }))
+      .filter((x) => x.core.length >= 4);
     list.forEach((f) => {
       const item = {
         type: f.type === "기재요령" || f.type === "rule" ? "rule" : f.type === "문체" || f.type === "style" ? "style" : "consistency",
@@ -1410,6 +1416,12 @@
       };
       const key = item.type + "|" + item.title + "|" + item.snippet.slice(0, 40);
       if (seen.has(key)) return;
+      const core = coreOf(item.snippet);
+      const dup = localCores.some((l) => l.type === item.type && core.length >= 4 && (l.core.indexOf(core) >= 0 || core.indexOf(l.core) >= 0 || (l.snip && l.snip.indexOf(core) >= 0)));
+      if (dup) return;
+      // 날짜·요일·시간·시수 계산 문제는 기재요령 쪽수가 없는 항목이라, 엉뚱한 쪽수를 붙이지 않는다
+      if (item.type === "consistency" && item.basis && [82, 73, 162].indexOf(item.basis.page) < 0) item.basis = null;
+      if (item.type === "consistency" && !item.basis && /날짜|요일|시간|시수|누계/.test(item.title + item.why)) item.basis = null;
       seen.add(key);
       out.push(item);
     });
