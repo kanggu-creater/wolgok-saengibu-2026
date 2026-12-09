@@ -486,6 +486,8 @@
     els.del.addEventListener("click", () => {
       clearKey();
       els.input.value = "";
+      els.del.hidden = true;
+      els.save.textContent = "저장";
       refreshBadge();
       showMsg("저장된 키를 삭제했습니다. 이 브라우저에서는 AI 기능이 꺼집니다.", false);
       toast("저장된 Gemini 키를 삭제했습니다");
