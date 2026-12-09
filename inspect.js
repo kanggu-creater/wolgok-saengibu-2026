@@ -1066,6 +1066,11 @@
   /* ============================================================
      6. AI 정밀 점검 (Apps Script inspect 모드)
      ============================================================ */
+  /* 한 구간 4,500자 · 최대 30구간(약 13만 5천 자)까지 AI 점검.
+     반 전체 생기부(30명 × 2,000~3,000자 ≒ 6만~9만 자)를 한 번에 넣을 수 있는 크기. */
+  const CHUNK_CHARS = 4500;
+  const MAX_CHUNKS = 30;
+
   function splitChunks(text, size) {
     const out = [];
     const lines = text.split("\n");
@@ -1125,6 +1130,27 @@
         .forEach((h) => add(h.c));
     }
     return out.slice(0, 8);
+  }
+
+  const AI_FAIL_TEXT = {
+    no_url: "AI 중계 주소가 없습니다.",
+    timeout: "AI 응답이 늦었습니다.",
+    network: "AI 서버에 연결하지 못했습니다.",
+    bad_response: "AI 응답을 읽지 못했습니다.",
+    upstream: "AI 모델이 응답하지 않았습니다.",
+    quota: "AI 사용 한도를 넘었습니다.",
+    no_key: "AI 키가 설정되지 않았습니다.",
+  };
+
+  function aiFailText(res) {
+    return (res && AI_FAIL_TEXT[res.error]) || "AI 점검을 마치지 못했습니다.";
+  }
+
+  /* 경과·남은 시간 표시용 (예: 2분 05초) */
+  function fmtSpan(ms) {
+    const s = Math.max(0, Math.round((ms || 0) / 1000));
+    if (s < 60) return s + "초";
+    return Math.floor(s / 60) + "분 " + String(s % 60).padStart(2, "0") + "초";
   }
 
   async function callInspect(payload) {
@@ -1445,7 +1471,8 @@
       seen.add(key);
       out.push(item);
     });
-    state.ai = out.slice(0, 60);
+    // 구간이 많은 긴 문서에서 뒤 구간 지적이 잘리지 않도록 넉넉히 둔다
+    state.ai = out.slice(0, 200);
   }
 
   async function runAI() {
@@ -1467,15 +1494,23 @@
     state.ai = [];
     renderSummary();
 
-    const chunks = splitChunks(text, 4500);
-    const use = chunks.slice(0, 4);
+    const chunks = splitChunks(text, CHUNK_CHARS);
+    const use = chunks.slice(0, MAX_CHUNKS);
+    const checkedChars = use.reduce((n, c) => n + c.length, 0);
     const localAll = state.local;
+    const startedAt = Date.now();
     let model = "";
     let fail = null;
+    let failCount = 0;
+    let failWhy = "";
 
     for (let i = 0; i < use.length; i++) {
+      const elapsed = Date.now() - startedAt;
       statusLine(
-        `<span class="spin"></span> AI 정밀 점검 ${i + 1}/${use.length} 구간 분석 중… (${use[i].length.toLocaleString()}자)`,
+        `<span class="spin"></span> AI 정밀 점검 ${i + 1}/${use.length} 구간 분석 중… (${use[i].length.toLocaleString()}자)` +
+          (i > 0
+            ? ` · ${fmtSpan(elapsed)} 경과 · 남은 약 ${fmtSpan((elapsed / i) * (use.length - i))}`
+            : ` · 전체 ${use.length}구간, 끝날 때까지 창을 닫지 마세요`),
         "busy"
       );
       const chunkFindings = localAll
@@ -1493,8 +1528,12 @@
         academicYear: ACADEMIC_YEAR,
       });
       if (!res.ok) {
+        // 한 구간이 실패해도 나머지 구간은 계속 점검한다 (한도·키 문제는 예외)
         fail = res;
-        break;
+        failCount++;
+        if (!failWhy) failWhy = aiFailText(res);
+        if (["no_url", "no_key", "quota", "no_text"].indexOf(res.error) >= 0) break;
+        continue;
       }
       model = res.model || model;
       mergeAiFindings(res.findings || []);
@@ -1505,33 +1544,38 @@
     state.busy = false;
     $("#inspRunAI").disabled = false;
     $("#inspRunLocal").disabled = false;
-    state.aiState = "done";
+    state.aiState = failCount >= use.length ? "idle" : "done";
 
-    if (fail) {
-      const why = {
-        no_url: "AI 중계 주소가 없습니다.",
-        timeout: "AI 응답이 늦었습니다.",
-        network: "AI 서버에 연결하지 못했습니다.",
-        bad_response: "AI 응답을 읽지 못했습니다.",
-        upstream: "AI 모델이 응답하지 않았습니다.",
-        quota: "AI 사용 한도를 넘었습니다.",
-        no_key: "AI 키가 설정되지 않았습니다.",
-      }[fail.error] || "AI 점검을 마치지 못했습니다.";
+    const c = counts();
+    const summary = `전체 <b>${c.all}건</b> (위험 ${c.danger} · 주의 ${c.warn} · 확인 ${c.info})`;
+    const notes = [];
+    if (chunks.length > use.length) {
+      notes.push(
+        `문서가 길어 전체 ${text.length.toLocaleString()}자 중 앞 <b>${checkedChars.toLocaleString()}자</b>(${use.length}구간)까지만 점검했습니다. 나머지는 로컬 규칙 결과를 참고하세요.`
+      );
+    }
+    if (failCount && failCount < use.length) {
+      notes.push(`${use.length}개 구간 중 ${failCount}개 구간은 응답을 받지 못했습니다(${esc(failWhy)}). 다시 한 번 실행하면 모든 구간을 처음부터 점검합니다.`);
+    }
+
+    if (!failCount) {
       statusLine(
-        `<b>${why}</b> 로컬 규칙 점검 결과(${counts().all}건)는 그대로 있습니다.` +
-          (chunks.length > use.length ? "" : "") +
-          (fail.detail ? `<br><small>${esc(String(fail.detail).slice(0, 160))}</small>` : ""),
+        `AI 정밀 점검 완료 · ${summary} · ${use.length}개 구간 · ${esc(model || "gemini")}` +
+          notes.map((n) => `<br>${n}`).join(""),
+        "ok"
+      );
+    } else if (failCount < use.length) {
+      statusLine(
+        `<b>일부 구간을 점검하지 못했습니다.</b> ${use.length - failCount}/${use.length} 구간 완료 · ${summary} · ${esc(model || "gemini")}` +
+          notes.map((n) => `<br>${n}`).join("") +
+          (fail && fail.detail ? `<br><small>${esc(String(fail.detail).slice(0, 160))}</small>` : ""),
         "err"
       );
     } else {
-      const c = counts();
       statusLine(
-        `AI 정밀 점검 완료 · 전체 <b>${c.all}건</b> (위험 ${c.danger} · 주의 ${c.warn} · 확인 ${c.info})` +
-          ` · ${use.length}개 구간 · ${esc(model || "gemini")}` +
-          (chunks.length > use.length
-            ? `<br>문서가 길어 앞 ${(4500 * use.length).toLocaleString()}자까지 점검했습니다. 나머지는 로컬 규칙 결과를 참고하세요.`
-            : ""),
-        "ok"
+        `<b>${esc(aiFailText(fail))}</b> 로컬 규칙 점검 결과(${c.all}건)는 그대로 있습니다.` +
+          (fail && fail.detail ? `<br><small>${esc(String(fail.detail).slice(0, 160))}</small>` : ""),
+        "err"
       );
     }
     renderSummary();
