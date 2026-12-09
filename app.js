@@ -638,6 +638,11 @@
   }
 
   async function callApi(question, contexts) {
+    const payload = { question, history: historyPayload(), contexts: contextsPayload(contexts) };
+    // 공유용 페이지: 브라우저에서 본인 Gemini 키로 Google API 직접 호출 (강구 님 Apps Script 미사용)
+    if (window.__SG_DIRECT_GEMINI && typeof window.__SG_DIRECT_GEMINI.chat === "function") {
+      return window.__SG_DIRECT_GEMINI.chat(payload);
+    }
     if (!CFG.apiUrl) return { ok: false, error: "no_url" };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), CFG.timeoutMs || 25000);
@@ -645,7 +650,7 @@
       const res = await fetch(CFG.apiUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ question, history: historyPayload(), contexts: contextsPayload(contexts) }),
+        body: JSON.stringify(payload),
         signal: ctrl.signal,
         redirect: "follow",
       });
@@ -791,6 +796,8 @@
   function fallbackHTML(reason, contexts, q) {
     const why = {
       no_url: "AI 중계 주소가 아직 연결되지 않아, 검색된 근거를 그대로 보여 드립니다.",
+      no_key: "AI 답변은 본인의 Gemini API 키로 동작합니다. 지금은 검색된 근거를 그대로 보여 드립니다.",
+      no_question: "질문을 읽지 못했습니다. 다시 적어 주세요.",
       quota: "AI 사용 한도를 넘었습니다. 잠시 뒤 다시 물어보시고, 지금은 검색된 근거를 보여 드립니다.",
       timeout: "AI 응답이 늦어 검색된 근거로 안내합니다.",
       network: "AI 서버에 연결하지 못해 검색된 근거로 안내합니다.",
@@ -803,6 +810,9 @@
     return `<div class="avatar" aria-hidden="true">📘</div>
       <div class="bubble ai-bubble">
         <div class="fallback-note"><b>검색 모드</b> · ${esc(why)}</div>
+        ${reason === "no_key" && window.__SG_SHARE_UI
+          ? `<div class="key-cta"><button type="button" class="btn-primary" data-open-key>🔑 내 Gemini API 키 넣기</button><span>Google AI Studio에서 <b>1분이면 무료 발급</b> · 원문 검색은 키 없이도 그대로 쓸 수 있어요.</span></div>`
+          : ""}
         ${head.length
           ? `<div class="answer fallback-answer">
               <p>가장 관련 있는 근거 ${head.length}개를 먼저 보여 드립니다. 카드의 <b>전문 보기</b>로 조항 전체를, <b>이 쪽 원문</b>으로 그 쪽 전체를 확인하세요.</p>
@@ -813,6 +823,11 @@
   }
 
   function bindMessageActions(el) {
+    el.querySelectorAll("[data-open-key]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (window.__SG_SHARE_UI) window.__SG_SHARE_UI.openKeyModal({ reason: "chat" });
+      })
+    );
     el.querySelectorAll("[data-copy-answer]").forEach((b) =>
       b.addEventListener("click", () => {
         const answer = el.querySelector(".answer");
@@ -868,6 +883,11 @@
     $("#sendBtn").disabled = false;
     chatInput.focus();
     chatLog.scrollTop = chatLog.scrollHeight;
+
+    // 공유용: 키가 없어 AI 답변을 못 받았으면 키 입력 창을 함께 띄운다 (저장하면 같은 질문을 다시)
+    if (!result.ok && result.error === "no_key" && window.__SG_SHARE_UI) {
+      window.__SG_SHARE_UI.openKeyModal({ reason: "chat", onSaved: () => ask(q) });
+    }
   }
 
   function newChat() {
@@ -890,6 +910,9 @@
             <li>2026 기재요령이 과거 사례보다 <b>우선</b>합니다.</li>
             <li>근거에 없으면 추측하지 않고 <b>확인 불가</b>로 답합니다.</li>
             <li>이어서 물어보면 <b>앞 대화 맥락</b>을 함께 봅니다.</li>
+            ${CFG.shareMode
+              ? `<li>AI 답변은 <b>내 Gemini API 키</b>로 동작합니다. 키가 없어도 <b>목차·원문 검색</b>과 <b>규칙 점검</b>은 그대로 쓸 수 있어요.</li>`
+              : ""}
           </ul>
         </div>
       </div>`;
@@ -903,6 +926,20 @@
   /* 연결 상태 표시 */
   async function checkConn() {
     const el = $("#connState");
+    // 공유용: 내 Gemini 키 상태 표시 (강구 님 중계 확인 안 함)
+    if (window.__SG_DIRECT_GEMINI && CFG.directGemini) {
+      const dg = window.__SG_DIRECT_GEMINI;
+      if (dg.hasKey && dg.hasKey()) {
+        el.className = "conn conn-ok";
+        el.textContent = "AI 준비됨 · 내 Gemini 키" + (dg.keyHint ? " (" + dg.keyHint() + ")" : "");
+        chat.ready = true;
+      } else {
+        el.className = "conn conn-search";
+        el.textContent = "AI 꺼짐 · 🔑 내 Gemini 키를 넣으면 켜집니다";
+        chat.ready = false;
+      }
+      return;
+    }
     if (!CFG.apiUrl) {
       el.className = "conn conn-search";
       el.textContent = "검색 모드 · AI 중계 주소 미연결";
@@ -935,7 +972,9 @@
   function init() {
     const m = D.meta;
     $("#metaText").textContent = `${m.chunks}개 근거 색인`;
-    $("#footMeta").textContent = `색인 ${m.chunks}건 · 월곡중학교 선생님들을 위해 제작`;
+    $("#footMeta").textContent = CFG.shareMode
+      ? `색인 ${m.chunks}건 · 다른 학교 선생님 공유용 · AI는 본인 Gemini API 키로 동작`
+      : `색인 ${m.chunks}건 · 월곡중학교 선생님들을 위해 제작`;
     $("#srcPill").textContent = "기재요령 + Q&A " + m.chunks;
 
     renderTOC();
@@ -1002,6 +1041,7 @@
 
   window.__SG_DEBUG = { search, CH, DOCS, termsOf, pickContexts, SRC, qTokens };
   window.__SG_UI = { openPage, openSection, closeModal, toast, copyText };
+  window.__SG_APP = { checkConn, ask, newChat };
 
   init();
 })();

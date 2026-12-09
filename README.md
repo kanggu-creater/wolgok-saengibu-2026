@@ -5,6 +5,8 @@
 Google Apps Script 중계(무료 Gemini)로 답을 받아 **근거 쪽수와 원문 카드**를 함께 보여 줍니다.
 
 - **바로 쓰기**: https://kanggu-creater.github.io/wolgok-saengibu-2026/
+- **다른 학교 선생님 공유용**: https://kanggu-creater.github.io/wolgok-saengibu-2026/share.html
+  (본인 Gemini API 키로 동작 · 아래 「공유용 페이지」 참고)
 - 중계 주소(`config.js`의 `apiUrl`)가 비어 있거나 AI가 응답하지 않으면
   자동으로 **검색 모드**(근거 카드만 표시)로 동작합니다. 서버·비용 없이도 항상 쓸 수 있습니다.
 
@@ -41,15 +43,33 @@ Google Apps Script 중계(무료 Gemini)로 답을 받아 **근거 쪽수와 원
 - **개인정보 보호**: 주민등록번호·전화번호·이메일·(라벨이 있는) 성명을 자동으로 가리는 토글이 기본 켜짐이며, AI에는 가린 텍스트만 전달됩니다.
 - 파일 정보줄에 글자수·NEIS Byte(한글 3·영문/숫자 1·엔터 1)·500자 기준 %·가린 개인정보 수를 표시하고, 결과는 요약 카드 + 필터 칩 + 항목별 근거/복사 버튼으로 보여 줍니다.
 
+## 다른 학교 공유용 페이지 (share.html)
+
+`/share.html` 은 **다른 학교 선생님께 링크로 건네는 페이지**입니다. 월곡중 전용 `index.html` 과 화면은 같지만
+**강구 님 Apps Script(…/exec)를 전혀 호출하지 않습니다.**
+
+- **본인 Gemini API 키 전용**: 상단 `🔑 내 Gemini API 키` 배지(또는 본문 안내의 같은 버튼)에서 키를 넣습니다.
+  키는 그 브라우저 `localStorage`(`sg-share-gemini-key`)에만 저장되고, AI 요청 때
+  `generativelanguage.googleapis.com` 으로만 전송됩니다. 모달에서 언제든 **삭제**할 수 있습니다.
+- **키 없이도**: 목차·원문 검색, 즉시 **규칙 점검**은 그대로 동작합니다. **AI 상담**·**AI 정밀 점검**을 누르면
+  키 입력 창과 함께 Google AI Studio(https://aistudio.google.com/apikey) 무료 키 1분 발급 안내가 뜹니다.
+- **프롬프트·모델 동일**: `direct-gemini.js` 가 `apps-script/Code.gs` 의 `SYSTEM_PROMPT`·`INSPECT_SYSTEM_PROMPT`·
+  프롬프트 조립·JSON 정리·모델 폴백(`gemini-3.5-flash-lite` → `3.1-flash-lite` → `2.5-flash-lite`)을 그대로 옮겼습니다.
+- `app.js`·`inspect.js` 는 `window.__SG_DIRECT_GEMINI` 훅이 있으면 그쪽으로 보내고, 없으면 기존처럼 `apiUrl` 로 보냅니다.
+  그래서 **`index.html` 동작은 그대로**입니다.
+
 ## 구성
 
 | 파일 | 설명 |
 | --- | --- |
-| `index.html` | 화면(AI 상담 단일 화면 + 목차 사이드바) |
+| `index.html` | 화면(AI 상담 단일 화면 + 목차 사이드바) — 월곡중 전용 |
+| `share.html` | 같은 화면의 **공유용** — 본인 Gemini 키 전용, Apps Script 미사용 |
 | `styles.css` | 디자인(라이트/다크, 모바일 대응) |
-| `app.js` | 근거 검색(토큰 BM25 + 구절 보강) · 챗봇 UI · 중계 호출 · fallback |
+| `app.js` | 근거 검색(토큰 BM25 + 구절 보강) · 챗봇 UI · 중계 호출/직접 호출 · fallback |
 | `inspect.js` | 생기부 점검(파일 파싱 · 로컬 규칙 엔진 · AI 점검 호출 · 결과 화면) |
-| `config.js` | **중계 주소 설정**(`apiUrl`). 비우면 검색 모드 |
+| `config.js` | **중계 주소 설정**(`apiUrl`). 비우면 검색 모드 (index.html) |
+| `config-share.js` | 공유용 설정 — `apiUrl` 비움, `directGemini: true`, 모델 목록 |
+| `direct-gemini.js` | 공유용 Gemini 직접 호출 어댑터 + 본인 API 키 입력·삭제 모달 |
 | `data.js` | 559개 근거 색인(출처·쪽수·본문) |
 | `scripts/extract_pdf.py` | 기재요령 PDF → `chunks_raw.json` |
 | `scripts/build_index.py` | `chunks_raw.json` → `data.js` |

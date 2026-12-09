@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>2026 중학교 학교생활기록부 AI 도우미 (공유용)</title>
+<meta name="description" content="2026학년도 중학교 학교생활기록부 기재요령 300개 조항과 길라잡이·현장점검 도움자료·질의회신 사례집을 근거로 답하는 생기부 AI 도우미 공유용 페이지. 본인의 Gemini API 키로 동작하며, 목차·원문 검색과 규칙 점검은 키 없이도 쓸 수 있습니다." />
+<meta name="theme-color" content="#2563eb" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif'%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
+<link rel="stylesheet" href="styles.css?v=20261209g" />
+<style>
+  /* ---- 공유용 페이지 전용 (share.html) ---- */
+  .key-badge {
+    display: inline-flex; align-items: center; gap: 6px; flex: none;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-soft);
+    border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; line-height: 1.2;
+  }
+  .key-badge:hover { border-color: var(--brand); color: var(--brand-strong); background: var(--brand-soft); }
+  .key-badge.is-on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); background: var(--accent-soft); }
+  .key-badge .key-badge-dot { font-size: 13px; }
+  .share-banner {
+    display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+    max-width: 760px; margin: 0 auto 4px; padding: 11px 14px; text-align: left;
+    border: 1px dashed color-mix(in srgb, var(--brand) 40%, var(--line));
+    background: var(--brand-soft); border-radius: 12px; font-size: 13px; color: var(--text-soft);
+  }
+  .share-banner b { color: var(--brand-strong); }
+  .share-banner .btn-primary { flex: none; }
+  .share-banner.is-on { border-style: solid; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .share-banner.is-on b { color: var(--accent); }
+  .key-cta {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 12px 0 2px; padding: 10px 12px; border-radius: 10px;
+    background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line));
+    font-size: 12.8px; color: var(--text-soft);
+  }
+  .key-cta b { color: var(--brand-strong); }
+
+  /* 키 설정 모달 */
+  .key-card { width: min(560px, 100%); }
+  .key-body { padding: 14px 18px 20px; }
+  .key-lead { margin: 0 0 12px; font-size: 14.2px; color: var(--text-soft); line-height: 1.7; }
+  .key-lead b { color: var(--text); }
+  .key-guide {
+    margin: 0 0 16px; padding: 11px 13px; border-radius: 10px; font-size: 13.2px; line-height: 1.65;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--text-soft);
+  }
+  .key-guide a { color: var(--brand-strong); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+  .key-label { display: block; font-size: 12.5px; font-weight: 800; color: var(--text-soft); margin: 0 0 6px; }
+  .key-field { display: flex; gap: 8px; align-items: center; }
+  .key-field input {
+    flex: 1; min-width: 0; border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 14px; letter-spacing: .2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .key-field input:focus { outline: 2px solid color-mix(in srgb, var(--brand) 45%, transparent); border-color: var(--brand); }
+  .key-note { margin: 8px 0 0; font-size: 12px; color: var(--text-mute); line-height: 1.6; }
+  .key-msg { margin: 10px 0 0; font-size: 12.8px; color: var(--text-soft); }
+  .key-msg.is-err { color: #dc2626; font-weight: 700; }
+  .key-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .key-foot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11.8px; color: var(--text-mute); }
+  .key-modal { z-index: 80; }
+  body.key-open { overflow: hidden; }
+
+  @media (max-width: 560px) {
+    .key-badge { padding: 6px 8px; }
+    .key-badge .key-badge-text { display: none; }
+    .share-banner { font-size: 12.4px; padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./share.html" aria-label="처음으로">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5V5.5"/><path d="M9 8h6"/></svg></span>
+      <span class="brand-text">
+        <strong>생기부 AI 도우미</strong>
+        <small>공유용 · 내 Gemini 키로 동작</small>
+      </span>
+    </a>
+
+    <div class="topbar-meta">
+      <span class="pill" id="srcPill">2026 기재요령 + Q&amp;A</span>
+      <span class="meta-text" id="metaText">색인 불러오는 중</span>
+      <button class="key-badge js-key-open" id="keyBtn" type="button" aria-label="내 Gemini API 키 설정">
+        <span class="key-badge-dot" aria-hidden="true">🔑</span><span class="key-badge-text">내 Gemini API 키</span>
+      </button>
+      <button class="icon-btn toc-open" id="tocOpenBtn" title="목차 열기" aria-label="목차 열기">☰</button>
+      <button class="icon-btn" id="themeBtn" title="화면 테마 바꾸기" aria-label="화면 테마 바꾸기">◐</button>
+    </div>
+  </div>
+  <div class="topbar-tabs">
+    <div class="topbar-tabs-inner" role="tablist" aria-label="화면 전환">
+      <button class="tab is-on" id="tabChat" type="button" role="tab" aria-selected="true" data-view="chat">💬 AI 상담</button>
+      <button class="tab" id="tabInspect" type="button" role="tab" aria-selected="false" data-view="inspect">🩺 생기부 점검</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="app-shell">
+    <!-- ================= 목차 (왼쪽 사이드바 / 모바일은 드로어) ================= -->
+    <aside class="toc-panel" id="tocPanel" aria-label="기재요령 목차">
+      <div class="toc-head">
+        <h2>목차로 찾기</h2>
+        <button class="icon-btn toc-close" id="tocClose" aria-label="목차 닫기">✕</button>
+      </div>
+      <div class="toc-scroll" id="tocList"></div>
+      <div class="toc-foot" id="tocFoot">기재요령 24개 항목·참고자료 + 길라잡이·사례집</div>
+    </aside>
+
+    <!-- ================= AI 상담 ================= -->
+    <section class="view view-chat" id="viewChat">
+      <div class="chat-wrap">
+        <div class="chat-head" id="chatHead">
+          <h1>생기부, 그대로 물어보세요</h1>
+          <p>2026 기재요령 300개 조항에 <b>길라잡이·현장점검 도움자료·질의회신 사례</b>를 더해 찾고,
+            <b>근거 쪽수</b>와 <b>원문 카드</b>를 함께 보여 드립니다. 답은 2026 기재요령을 우선합니다.</p>
+          <div class="share-banner" id="keyBanner">
+            <span id="keyBannerText"><b>공유용 페이지</b> · AI 답변은 <b>본인의 Gemini API 키</b>로 동작하고, 키는 이 브라우저에만 저장됩니다.
+              키가 없어도 <b>목차·원문 검색</b>과 <b>규칙 점검</b>은 그대로 쓸 수 있어요.</span>
+            <button class="btn-primary js-key-open" id="keyBtn2" type="button">🔑 내 Gemini API 키 설정</button>
+          </div>
+          <div class="chips ask-chips" id="askChips" aria-label="자주 묻는 질문"></div>
+        </div>
+
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+
+        <form class="composer" id="chatForm" autocomplete="off">
+          <div class="composer-box">
+            <textarea id="chatInput" rows="1" enterkeyhint="send"
+              placeholder="예: 1학년 2학기에 자율동아리 봉사활동 실적 인정돼?" aria-label="질문 입력"></textarea>
+            <button class="send-btn" id="sendBtn" type="submit" aria-label="보내기">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="composer-foot">
+            <span class="conn" id="connState">확인 중…</span>
+            <span class="composer-tip">Enter 전송 · Shift+Enter 줄바꿈</span>
+            <button type="button" class="ghost-btn" id="newChatBtn">새 대화</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= 생기부 점검 ================= -->
+    <section class="view view-inspect" id="viewInspect" hidden>
+      <div class="insp-wrap">
+        <div class="insp-head">
+          <h1>생기부 점검</h1>
+          <p>한글·엑셀·PDF 파일을 올리면 <b>기재요령 위반 · 오타·문체 · 일시·시간 정합성</b>을 점검합니다.
+            파일은 <b>브라우저 안에서만</b> 읽고, AI 점검에는 개인정보를 가린 텍스트만 보냅니다.
+            <b>규칙 점검</b>은 키 없이 바로, <b>AI 정밀 점검</b>은 본인 Gemini 키로 동작합니다.</p>
+        </div>
+
+        <div class="insp-drop" id="inspDrop">
+          <div class="insp-drop-icon" aria-hidden="true">🗂️</div>
+          <p><b>파일을 끌어다 놓거나</b> 아래 버튼으로 선택하세요.</p>
+          <div class="insp-drop-actions">
+            <button class="btn-primary" id="inspPick" type="button">파일 선택</button>
+            <button class="act" id="inspSample" type="button">샘플 생기부 불러오기</button>
+          </div>
+          <p class="insp-formats">한글 <code>.hwp</code> <code>.hwpx</code> · 엑셀 <code>.xlsx</code> <code>.xls</code> <code>.csv</code> · PDF <code>.pdf</code></p>
+          <input type="file" id="inspFile" accept=".hwp,.hwpx,.xlsx,.xls,.csv,.pdf" hidden />
+        </div>
+
+        <div class="insp-paste">
+          <label for="inspPaste">또는 내용을 붙여넣기</label>
+          <textarea id="inspPaste" rows="3" placeholder="NEIS에서 복사한 특기사항이나 파일 본문을 붙여넣어도 점검할 수 있습니다."></textarea>
+        </div>
+
+        <div class="insp-options">
+          <label class="switch">
+            <input type="checkbox" id="inspMask" checked />
+            <span>개인정보 자동 가리기 (주민번호·전화번호·성명)</span>
+          </label>
+          <button class="act tiny" id="inspClear" type="button">비우기</button>
+        </div>
+
+        <div class="insp-file" id="inspFileInfo" hidden></div>
+
+        <div class="insp-actions">
+          <button class="btn-primary" id="inspRunLocal" type="button">규칙 점검</button>
+          <button class="btn-ai" id="inspRunAI" type="button">AI 정밀 점검</button>
+        </div>
+
+        <div class="insp-status" id="inspStatus" hidden></div>
+        <div class="insp-summary" id="inspSummary" hidden></div>
+        <div class="insp-results" id="inspResults"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="foot-inner">
+    <p><b>출처</b> 교육부·한국교육학술정보원 「2026 학교생활기록부 기재요령(중)」·「2026학년도 기재 길라잡이(중)」(현장점검 도움자료·Q&amp;A 포함) · 경기도교육청 「2023 질의회신 사례집」 · 교육부 「2025 민원 질의·회신 사례집」</p>
+    <p>이 도우미는 원문을 조항별로 색인해 근거를 찾아 주고, AI 답변에는 근거 쪽수를 붙입니다. 최종 판단은 원문과 교육(지원)청 지침을 확인하세요.</p>
+    <p class="foot-meta" id="footMeta"></p>
+  </div>
+</footer>
+
+<div class="toc-backdrop" id="tocBackdrop" hidden></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle">원문 보기</h2>
+      <button class="icon-btn" id="modalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- 파일 해석(모두 브라우저 안에서 실행) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cfb@1.2.2/dist/cfb.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+
+<!-- 공유용: config.js(강구 님 Apps Script 주소) 대신 config-share.js + direct-gemini.js -->
+<script src="config-share.js?v=20261209g"></script>
+<script src="data.js?v=20261209g"></script>
+<script src="direct-gemini.js?v=20261209g"></script>
+<script src="app.js?v=20261209g"></script>
+<script src="inspect.js?v=20261209g"></script>
+</body>
+</html>

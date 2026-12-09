@@ -1154,6 +1154,10 @@
   }
 
   async function callInspect(payload) {
+    // 공유용 페이지: 브라우저에서 본인 Gemini 키로 Google API 직접 호출
+    if (window.__SG_DIRECT_GEMINI && typeof window.__SG_DIRECT_GEMINI.inspect === "function") {
+      return window.__SG_DIRECT_GEMINI.inspect(payload);
+    }
     if (!CFG.apiUrl) return { ok: false, error: "no_url" };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), CFG.inspectTimeoutMs || 55000);
@@ -1481,8 +1485,19 @@
       statusLine("먼저 파일을 올리거나 내용을 붙여넣어 주세요.", "err");
       return;
     }
-    if (!CFG.apiUrl) {
+    if (!CFG.apiUrl && !(window.__SG_DIRECT_GEMINI && typeof window.__SG_DIRECT_GEMINI.inspect === "function")) {
       statusLine("AI 중계 주소가 설정되어 있지 않습니다. 로컬 규칙 점검 결과를 확인해 주세요.", "err");
+      return;
+    }
+    // 공유용: 본인 Gemini 키가 없으면 키 입력 창을 띄우고 멈춘다 (규칙 점검은 그대로 사용 가능)
+    const DG = window.__SG_DIRECT_GEMINI;
+    if (DG && typeof DG.hasKey === "function" && !DG.hasKey()) {
+      statusLine(
+        "<b>AI 정밀 점검은 본인의 Gemini API 키가 필요합니다.</b> Google AI Studio에서 1분이면 무료로 발급받을 수 있어요. " +
+          "키 없이도 <b>규칙 점검</b>은 바로 쓸 수 있습니다.",
+        "err"
+      );
+      if (window.__SG_SHARE_UI) window.__SG_SHARE_UI.openKeyModal({ reason: "inspect", onSaved: runAI });
       return;
     }
     if (state.busy) return;
