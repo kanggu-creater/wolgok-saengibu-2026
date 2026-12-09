@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>모바일 화면 확인</title>
+<style>
+  html, body { margin: 0; background: #d7dde7; }
+  .phone {
+    width: 390px; height: 844px; margin: 24px; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .25); background: #fff;
+  }
+  iframe { width: 390px; height: 844px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<div class="phone"><iframe id="f" src="https://kanggu-creater.github.io/wolgok-saengibu-2026/#inspect" title="모바일 미리보기"></iframe></div>
+<script>
+  // ?run=1 이면 샘플 생기부를 불러와 점검 결과까지 만든 뒤 원하는 위치로 스크롤한다.
+  var q = new URLSearchParams(location.search);
+  var f = document.getElementById("f");
+  f.addEventListener("load", function () {
+    var w = f.contentWindow, d = f.contentDocument;
+    var go = function () {
+      if (q.get("run")) {
+        var btn = d.querySelector("#inspSample");
+        if (btn) btn.click();
+      }
+      var to = q.get("to");
+      if (to === "results") setTimeout(function () { w.scrollTo(0, d.querySelector("#inspSummary") ? d.querySelector("#inspSummary").getBoundingClientRect().top + w.scrollY - 70 : 600); }, 900);
+      if (to === "findings") setTimeout(function () { w.scrollTo(0, 900); }, 900);
+    };
+    setTimeout(go, 600);
+  });
+</script>
+</body>
+</html>
