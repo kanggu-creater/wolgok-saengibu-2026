@@ -28,6 +28,7 @@
       var to = q.get("to");
       if (to === "results") setTimeout(function () { w.scrollTo(0, d.querySelector("#inspSummary") ? d.querySelector("#inspSummary").getBoundingClientRect().top + w.scrollY - 70 : 600); }, 900);
       if (to === "findings") setTimeout(function () { w.scrollTo(0, 900); }, 900);
+      if (to === "top") setTimeout(function () { w.scrollTo(0, 0); }, 1000);
     };
     setTimeout(go, 600);
   });
