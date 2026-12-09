@@ -1139,7 +1139,7 @@
     bad_response: "AI 응답을 읽지 못했습니다.",
     upstream: "AI 모델이 응답하지 않았습니다.",
     quota: "AI 사용 한도를 넘었습니다.",
-    no_key: "AI 키가 설정되지 않았습니다.",
+    no_key: "AI 키가 없거나 올바르지 않습니다.",
   };
 
   function aiFailText(res) {
@@ -1560,6 +1560,11 @@
     $("#inspRunAI").disabled = false;
     $("#inspRunLocal").disabled = false;
     state.aiState = failCount >= use.length ? "idle" : "done";
+
+    // 키가 거부되어 한 구간도 못 돌았다면 키 입력 창을 다시 띄운다
+    if (fail && fail.error === "no_key" && window.__SG_SHARE_UI) {
+      window.__SG_SHARE_UI.openKeyModal({ reason: "inspect", onSaved: runAI });
+    }
 
     const c = counts();
     const summary = `전체 <b>${c.all}건</b> (위험 ${c.danger} · 주의 ${c.warn} · 확인 ${c.info})`;

@@ -421,7 +421,7 @@
 
           <label class="key-label" for="keyInput">Gemini API 키</label>
           <div class="key-field">
-            <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder="AIza…" aria-describedby="keyNote" />
+            <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder="API 키를 붙여넣기" aria-describedby="keyNote" />
             <button type="button" class="ghost-btn" id="keyShow" aria-label="키 보이기">보이기</button>
           </div>
           <p class="key-note" id="keyNote">키는 이 브라우저(localStorage)에만 저장되고, AI 요청 때 Google로만 전송됩니다.
@@ -555,8 +555,8 @@
       els.input.value = "";
       els.del.hidden = !hasKey();
       els.save.textContent = hasKey() ? "키 바꾸기" : "저장";
-      if (reason === "inspect") els.input.placeholder = "AIza… (AI 정밀 점검에 필요)";
-      else els.input.placeholder = "AIza…";
+      if (reason === "inspect") els.input.placeholder = "API 키 붙여넣기 (AI 정밀 점검에 필요)";
+      else els.input.placeholder = "API 키를 붙여넣기 (AIza… 또는 AQ.…)";
     }
     modalEl.hidden = false;
     document.body.classList.add("key-open");

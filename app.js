@@ -794,9 +794,13 @@
   }
 
   function fallbackHTML(reason, contexts, q) {
+    const dg = window.__SG_DIRECT_GEMINI;
+    const hasBadKey = !!(reason === "no_key" && dg && dg.hasKey && dg.hasKey());
     const why = {
       no_url: "AI 중계 주소가 아직 연결되지 않아, 검색된 근거를 그대로 보여 드립니다.",
-      no_key: "AI 답변은 본인의 Gemini API 키로 동작합니다. 지금은 검색된 근거를 그대로 보여 드립니다.",
+      no_key: hasBadKey
+        ? "저장된 Gemini API 키를 Google이 거부했습니다. 키를 다시 확인해 주세요. 지금은 검색된 근거를 보여 드립니다."
+        : "AI 답변은 본인의 Gemini API 키로 동작합니다. 지금은 검색된 근거를 그대로 보여 드립니다.",
       no_question: "질문을 읽지 못했습니다. 다시 적어 주세요.",
       quota: "AI 사용 한도를 넘었습니다. 잠시 뒤 다시 물어보시고, 지금은 검색된 근거를 보여 드립니다.",
       timeout: "AI 응답이 늦어 검색된 근거로 안내합니다.",
@@ -811,7 +815,7 @@
       <div class="bubble ai-bubble">
         <div class="fallback-note"><b>검색 모드</b> · ${esc(why)}</div>
         ${reason === "no_key" && window.__SG_SHARE_UI
-          ? `<div class="key-cta"><button type="button" class="btn-primary" data-open-key>🔑 내 Gemini API 키 넣기</button><span>Google AI Studio에서 <b>1분이면 무료 발급</b> · 원문 검색은 키 없이도 그대로 쓸 수 있어요.</span></div>`
+          ? `<div class="key-cta"><button type="button" class="btn-primary" data-open-key>🔑 ${hasBadKey ? "키 다시 넣기" : "내 Gemini API 키 넣기"}</button><span>${hasBadKey ? "키 앞뒤 공백·복사 누락을 확인하고 다시 붙여넣어 주세요." : "Google AI Studio에서 <b>1분이면 무료 발급</b> · 원문 검색은 키 없이도 그대로 쓸 수 있어요."}</span></div>`
           : ""}
         ${head.length
           ? `<div class="answer fallback-answer">
