@@ -1001,6 +1001,7 @@
   }
 
   window.__SG_DEBUG = { search, CH, DOCS, termsOf, pickContexts, SRC, qTokens };
+  window.__SG_UI = { openPage, openSection, closeModal, toast, copyText };
 
   init();
 })();

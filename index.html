@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif'%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
-<link rel="stylesheet" href="styles.css?v=20261208g" />
+<link rel="stylesheet" href="styles.css?v=20261209a" />
 </head>
 <body>
 <header class="topbar">
@@ -27,6 +27,12 @@
       <span class="meta-text" id="metaText">색인 불러오는 중</span>
       <button class="icon-btn toc-open" id="tocOpenBtn" title="목차 열기" aria-label="목차 열기">☰</button>
       <button class="icon-btn" id="themeBtn" title="화면 테마 바꾸기" aria-label="화면 테마 바꾸기">◐</button>
+    </div>
+  </div>
+  <div class="topbar-tabs">
+    <div class="topbar-tabs-inner" role="tablist" aria-label="화면 전환">
+      <button class="tab is-on" id="tabChat" type="button" role="tab" aria-selected="true" data-view="chat">💬 AI 상담</button>
+      <button class="tab" id="tabInspect" type="button" role="tab" aria-selected="false" data-view="inspect">🩺 생기부 점검</button>
     </div>
   </div>
 </header>
@@ -71,6 +77,52 @@
         </form>
       </div>
     </section>
+
+    <!-- ================= 생기부 점검 ================= -->
+    <section class="view view-inspect" id="viewInspect" hidden>
+      <div class="insp-wrap">
+        <div class="insp-head">
+          <h1>생기부 점검</h1>
+          <p>한글·엑셀·PDF 파일을 올리면 <b>기재요령 위반 · 오타·문체 · 일시·시간 정합성</b>을 점검합니다.
+            파일은 <b>브라우저 안에서만</b> 읽고, AI 점검에는 개인정보를 가린 텍스트만 보냅니다.</p>
+        </div>
+
+        <div class="insp-drop" id="inspDrop">
+          <div class="insp-drop-icon" aria-hidden="true">🗂️</div>
+          <p><b>파일을 끌어다 놓거나</b> 아래 버튼으로 선택하세요.</p>
+          <div class="insp-drop-actions">
+            <button class="btn-primary" id="inspPick" type="button">파일 선택</button>
+            <button class="act" id="inspSample" type="button">샘플 생기부 불러오기</button>
+          </div>
+          <p class="insp-formats">한글 <code>.hwp</code> <code>.hwpx</code> · 엑셀 <code>.xlsx</code> <code>.xls</code> <code>.csv</code> · PDF <code>.pdf</code></p>
+          <input type="file" id="inspFile" accept=".hwp,.hwpx,.xlsx,.xls,.csv,.pdf" hidden />
+        </div>
+
+        <div class="insp-paste">
+          <label for="inspPaste">또는 내용을 붙여넣기</label>
+          <textarea id="inspPaste" rows="3" placeholder="NEIS에서 복사한 특기사항이나 파일 본문을 붙여넣어도 점검할 수 있습니다."></textarea>
+        </div>
+
+        <div class="insp-options">
+          <label class="switch">
+            <input type="checkbox" id="inspMask" checked />
+            <span>개인정보 자동 가리기 (주민번호·전화번호·성명)</span>
+          </label>
+          <button class="act tiny" id="inspClear" type="button">비우기</button>
+        </div>
+
+        <div class="insp-file" id="inspFileInfo" hidden></div>
+
+        <div class="insp-actions">
+          <button class="btn-primary" id="inspRunLocal" type="button">규칙 점검</button>
+          <button class="btn-ai" id="inspRunAI" type="button">AI 정밀 점검</button>
+        </div>
+
+        <div class="insp-status" id="inspStatus" hidden></div>
+        <div class="insp-summary" id="inspSummary" hidden></div>
+        <div class="insp-results" id="inspResults"></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -96,8 +148,16 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="config.js?v=20261208g"></script>
-<script src="data.js?v=20261208g"></script>
-<script src="app.js?v=20261208g"></script>
+<!-- 파일 해석(모두 브라우저 안에서 실행) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cfb@1.2.2/dist/cfb.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+
+<script src="config.js?v=20261209a"></script>
+<script src="data.js?v=20261209a"></script>
+<script src="app.js?v=20261209a"></script>
+<script src="inspect.js?v=20261209a"></script>
 </body>
 </html>
