@@ -738,20 +738,28 @@
       }
       if (matched) {
         verbCnt++;
+        /* 어절 중간에서 잘리지 않도록 마지막 2~3어절을 잡는다 */
+        const tailOf = (str) => {
+          const w = str.split(" ").filter(Boolean);
+          let out = w.slice(-1).join(" ");
+          for (let k = w.length - 2; k >= 0 && out.length < 6; k--) out = w[k] + " " + out;
+          return out;
+        };
+        const tail = tailOf(core);
         if (verbHits.length < 8)
           verbHits.push({
             type: "style",
             sev: "warn",
             cap: 5,
             title: "서술형 종결 어미(명사형 아님)",
-            hit: core.slice(-6),
+            hit: tail,
             snippet: snippetAt(text, Math.max(i, i + s.length - 8), 8),
             why:
               "특기사항 등 서술형 문장은 명사형 어미로 종결해야 합니다. ‘" +
-              core.slice(-8) +
+              tail +
               "’는 서술형 종결입니다. (같은 문서 안에서 명사형과 서술형이 섞이면 문체 일관성도 깨집니다)",
             fix:
-              "‘" + core.slice(-10) + "’ → ‘" + core.replace(new RegExp(matched.re.source + "$"), matched.to) + "’ 형태로 바꾸세요.",
+              "‘" + tail + "’ → ‘" + core.replace(new RegExp(matched.re.source + "$"), matched.to) + "’ 형태로 바꾸세요.",
             basis: basis(30, "rule2026"),
           });
       } else if (NOUN_HINT.test(core)) {
