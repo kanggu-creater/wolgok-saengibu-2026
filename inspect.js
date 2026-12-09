@@ -88,12 +88,19 @@
       hit();
       return a + name[0] + "●●";
     });
-    // 문서 맨 앞의 한 줄짜리 이름
-    t = t.replace(/^(\s*)([가-힣]{2,4})(\s*)$/m, (m0, a, name, c) => {
-      if (/^(성명|이름|학교|학년|반|번호|생기부|발췌)$/.test(name)) return m0;
+    // 문서 맨 앞 3줄 안의 '이름 한 줄'만 (활동·항목 이름은 건드리지 않는다)
+    const lines = t.split("\n");
+    let checked = 0;
+    for (let i = 0; i < lines.length && checked < 3; i++) {
+      const raw = lines[i].trim();
+      if (!raw) continue;
+      checked++;
+      if (!/^[가-힣]{2,4}$/.test(raw)) continue;
+      if (/^(성명|이름|학교|학년|반|번호|생기부|발췌|활동|실적|항목|자료|구분)$/.test(raw)) continue;
       hit();
-      return a + name[0] + "●●" + c;
-    });
+      lines[i] = lines[i].replace(raw, raw[0] + "●●");
+    }
+    t = lines.join("\n");
     return { text: t, count: n };
   }
 
@@ -518,6 +525,7 @@
       re: /(부모님|부모의|아버지|어머니|학부모|가정\s*환경|경제적\s*지위|직장명|직위명|직종명)/g,
       title: "부모의 사회·경제적 지위 암시",
       sev: "danger",
+      cap: 1,
       why: "부모(친인척 포함)의 사회·경제적 지위(직종명, 직업명, 직장명, 직위명 등)를 암시하는 내용은 기재할 수 없습니다.",
       fix: "가정 배경·부모 직업 관련 서술을 삭제하고 학생의 행동과 성장만 남기세요.",
       page: 18,
@@ -701,6 +709,7 @@
         push({
           type: "rule",
           sev: d.sev,
+          cap: d.cap,
           title: d.title,
           hit: m[0],
           snippet: snippetAt(text, m.index, m[0].length),
@@ -797,7 +806,7 @@
         title: "오탈자·표현 오류: " + bad,
         hit: bad,
         snippet: snippetAt(text, idx, bad.length),
-        why: "‘" + bad + "’는 ‘" + good + "’로 쓰는 것이 맞습니다.",
+        why: "‘" + bad + "’ → ‘" + good + "’ (맞춤법)",
         fix: "‘" + bad + "’ → ‘" + good + "’",
         basis: null,
       });
@@ -1072,24 +1081,42 @@
     return out.filter((c) => c.trim());
   }
 
+  /* AI에게 늘 함께 보여 줄 기재요령 쪽수: 기재 금지(18·19), 명사형 종결(30), 봉사 8시간(82), 글자수(162) */
+  const FIXED_PAGES = [18, 19, 30, 82, 162];
+
   function contextsForChunk(chunk) {
+    const out = [];
+    const seen = new Set();
+    const add = (c) => {
+      if (!c || seen.has(c.src + ":" + c.i)) return;
+      seen.add(c.src + ":" + c.i);
+      out.push({
+        label: SRC_LABEL[c.src] || "2026 기재요령",
+        page: c.p,
+        path: PAGE_PATH[c.src + ":" + c.p] || "",
+        text: ((c.ti ? c.ti + "\n" : "") + c.t).slice(0, 1400),
+      });
+    };
+    FIXED_PAGES.forEach((p) => {
+      CH.filter((c) => c.src === "rule2026" && c.p === p)
+        .slice(0, 2)
+        .forEach(add);
+    });
     const dbg = window.__SG_DEBUG;
-    if (!dbg || !dbg.search) return [];
-    const q = chunk.replace(/\n/g, " ").slice(0, 160);
-    let hits = [];
-    try {
-      hits = dbg.search(q, { limit: 6 }) || [];
-    } catch (e) {
-      hits = [];
+    if (dbg && dbg.search) {
+      const q = chunk.replace(/\n/g, " ").slice(0, 160);
+      let hits = [];
+      try {
+        hits = dbg.search(q, { limit: 8 }) || [];
+      } catch (e) {
+        hits = [];
+      }
+      hits
+        .filter((h) => h.c && h.c.src === "rule2026")
+        .slice(0, 2)
+        .forEach((h) => add(h.c));
     }
-    const rules = hits.filter((h) => h.c && h.c.src === "rule2026").slice(0, 3);
-    const list = rules.length ? rules : hits.slice(0, 3);
-    return list.map((h) => ({
-      label: SRC_LABEL[h.c.src] || "2026 기재요령",
-      page: h.c.p,
-      path: PAGE_PATH[h.c.src + ":" + h.c.p] || "",
-      text: (h.c.ti ? h.c.ti + "\n" : "") + h.c.t,
-    }));
+    return out.slice(0, 8);
   }
 
   async function callInspect(payload) {
